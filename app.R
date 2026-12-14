@@ -14,7 +14,7 @@ suppressPackageStartupMessages({
 # -------------------------------------------------------------------------
 
 # Tu dong xac dinh thu muc chua file app.R va chuyen working directory ve do,
-# de cac duong dan tuong doi (web_scraping/..., machine_learning/...) luon dung
+# de cac duong dan tuong doi (src/..., data/..., models/..., outputs/...) luon dung
 # du chay bang source(), Run App, hay Rscript.
 .get_script_dir <- function() {
   # Truong hop chay qua source(): lay duong dan tu sys.frames
@@ -57,11 +57,10 @@ first_existing_file <- function(paths) {
 }
 
 DATA_FILE_CANDIDATES <- c(
-  file.path("web_scraping", "data", "master_data.csv")
+  file.path("data", "master_data.csv")
 )
 MODEL_FILE_CANDIDATES <- c(
-  file.path("machine_learning", "output_models.RData"),
-  file.path("Model", "output_models.RData"),
+  file.path("models", "output_models.RData"),
   "output_models.RData"
 )
 
@@ -69,7 +68,7 @@ DATA_FILE <- first_existing_file(DATA_FILE_CANDIDATES)
 MODEL_FILE <- first_existing_file(MODEL_FILE_CANDIDATES)
 DATA_SOURCE_LABEL <- if (!is.null(DATA_FILE)) DATA_FILE else "chưa tìm thấy CSV"
 MODEL_SOURCE_LABEL <- if (!is.null(MODEL_FILE)) MODEL_FILE else "chưa tìm thấy output_models.RData"
-MODEL_IMAGE_DIR <- file.path("machine_learning", "images")
+MODEL_IMAGE_DIR <- file.path("outputs", "figures", "ml")
 if (dir.exists(MODEL_IMAGE_DIR)) {
   addResourcePath("ml-images", normalizePath(MODEL_IMAGE_DIR, winslash = "/", mustWork = TRUE))
 }
@@ -1320,7 +1319,7 @@ ui <- fluidPage(
             section_card("Tầm quan trọng biến", "Theo Decision Tree phân loại phân khúc giá", "sparkles", uiOutput("model_feature_importance")),
             section_card("Cụm K-Means", "Profile các nhóm xe từ output_models.RData", "database", DTOutput("model_cluster_table"))
           ),
-          section_card("Biểu đồ mô hình ML", "Hiển thị lần lượt các ảnh được tạo trong machine_learning/images", "chart", uiOutput("model_image_gallery")),
+          section_card("Biểu đồ mô hình ML", "Hiển thị lần lượt các ảnh được tạo trong outputs/figures/ml", "chart", uiOutput("model_image_gallery")),
           section_card("Hệ số Linear Regression", "Mô hình dự đoán log(price)", "trend", DTOutput("model_coef_table")),
           section_card("Ma trận Decision Tree", "Số lần dự đoán đúng/sai theo phân khúc giá", "table", DTOutput("model_conf_table"))
         ),
@@ -1377,7 +1376,7 @@ server <- function(input, output, session) {
     )
 
     result <- tryCatch({
-      source("web_scraping/run_realtime.R", local = TRUE)
+      source("src/scraping/run_realtime.R", local = TRUE)
       TRUE
     }, error = function(e) {
       showNotification(
@@ -2166,7 +2165,7 @@ server <- function(input, output, session) {
   output$model_image_gallery <- renderUI({
     req(is_tab("models"))
     if (!dir.exists(MODEL_IMAGE_DIR)) {
-      return(div(class = "empty-state", div(class = "empty-icon", icon_svg("chart")), "Chưa tìm thấy thư mục machine_learning/images."))
+      return(div(class = "empty-state", div(class = "empty-icon", icon_svg("chart")), "Chưa tìm thấy thư mục outputs/figures/ml."))
     }
     files <- list.files(MODEL_IMAGE_DIR, pattern = "\\.(png|jpg|jpeg|webp)$", full.names = TRUE, ignore.case = TRUE)
     files <- files[file.info(files)[["size"]] > 0]
@@ -2444,13 +2443,13 @@ server <- function(input, output, session) {
         withProgress(message = 'Đang tạo báo cáo', value = 0, {
 
           incProgress(0.15, detail = "Bước 1: Làm sạch dữ liệu...")
-          source("insights/descriptive_analytics/Cleaning_Data_For statistics.R", local = TRUE)
+          source("src/analytics/clean_for_statistics.R", local = TRUE)
 
           incProgress(0.4, detail = "Bước 2: Tính toán xác suất - thống kê...")
-          source("insights/descriptive_analytics/Probability_statistics.R", local = TRUE)
+          source("src/analytics/probability_statistics.R", local = TRUE)
 
           incProgress(0.65, detail = "Bước 3: Đọc nội dung báo cáo...")
-          report_txt_path <- "insights/descriptive_analytics/output_probability_statistics/Bao_Cao_Xac_Suat_Thong_Ke.txt"
+          report_txt_path <- "outputs/statistics/Bao_Cao_Xac_Suat_Thong_Ke.txt"
           if (!file.exists(report_txt_path)) {
             stop("Không tìm thấy file báo cáo văn bản: ", report_txt_path)
           }

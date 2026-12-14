@@ -4,6 +4,15 @@
 
 An end-to-end data pipeline for scraping, cleaning, analyzing, and predicting used car prices in Vietnam — powered by R and Shiny.
 
+<p align="center">
+  <a href="install_packages.R"><img src="https://img.shields.io/badge/R-4.1%2B-276DC3?style=flat&labelColor=555555&logo=r&logoColor=white" alt="R 4.1+" height="20" /></a>
+  <a href="app.R"><img src="https://img.shields.io/badge/Shiny-Dashboard-447099?style=flat&labelColor=555555&logo=posit&logoColor=white" alt="Shiny Dashboard" height="20" /></a>
+  <a href="data/master_data.db"><img src="https://img.shields.io/badge/SQLite-3-003B57?style=flat&labelColor=555555&logo=sqlite&logoColor=white" alt="SQLite 3" height="20" /></a>
+  <a href="src/analytics/visualization.R"><img src="https://img.shields.io/badge/ggplot2-4.0.3-276DC3?style=flat&labelColor=555555&logo=tidyverse&logoColor=white" alt="ggplot2 4.0.3" height="20" /></a>
+  <a href="src/analytics/visualization.R"><img src="https://img.shields.io/badge/Plotly-4.12.1-3F4F75?style=flat&labelColor=555555&logo=plotly&logoColor=white" alt="Plotly 4.12.1" height="20" /></a>
+  <a href="install_packages.R"><img src="https://img.shields.io/badge/dplyr-1.2.1-1A162D?style=flat&labelColor=555555&logo=tidyverse&logoColor=white" alt="dplyr 1.2.1" height="20" /></a>
+</p>
+
 ---
 
 ## Nhóm thực hiện
@@ -31,6 +40,7 @@ An end-to-end data pipeline for scraping, cleaning, analyzing, and predicting us
   - [Cài đặt](#cài-đặt)
   - [Chạy pipeline](#chạy-pipeline)
 - [Nguồn dữ liệu](#nguồn-dữ-liệu)
+- [Phân tích Thống kê & Trực quan hóa](#phân-tích-thống-kê--trực-quan-hóa)
 - [Mô hình Machine Learning](#mô-hình-machine-learning)
 - [Shiny Dashboard](#shiny-dashboard)
 - [Schema dữ liệu](#schema-dữ-liệu)
@@ -66,73 +76,70 @@ Sản phẩm cuối là ứng dụng **R Shiny Dashboard — HCMUTE AutoInsight*
 
 ## Cấu trúc dự án
 
-```
-vn-used-car-analysis/
+```text
+vn-used-car-pricing/
 │
-├── insights/
-│   ├── descriptive_analytics/
-│   │   ├── output_probability_statistics/   # File CSV đầu ra và báo cáo thống kê
-│   │   ├── Cleaning_Data_For_statistics.R   # Chuẩn bị dữ liệu cho phân tích thống kê
-│   │   ├── init_XSTK                        # Cấu hình khởi tạo module thống kê
-│   │   └── Probability_statistics.R         # Xác suất & thống kê mô tả (Base R thuần)
-│   │
-│   └── visualization/
-│       ├── plots/                           # File đầu ra ggplot2 / plotly (PNG)
-│       ├── init_vis                         # Cấu hình khởi tạo module trực quan hóa
-│       └── Visualization.R                  # Tạo biểu đồ (ggplot2 + plotly)
+├── data/                                    # Toàn bộ dữ liệu tập trung
+│   ├── raw/                                 # Dữ liệu CSV thô & metadata checkpoint
+│   ├── clean/                               # File CSV đã làm sạch theo từng nguồn
+│   ├── db/                                  # SQLite database theo từng nguồn
+│   ├── master_data.csv                      # Dataset master tổng hợp (flat file)
+│   └── master_data.db                       # SQLite master database
 │
-├── machine_learning/
-│   ├── images/                              # Hình ảnh đầu ra của model (PNG)
-│   ├── prepare_features.R                   # Feature engineering & lọc ngoại lệ (dùng chung)
-│   ├── model1_regression.R                  # Linear Regression — dự đoán log(price)
-│   ├── model2_clustering.R                  # K-Means Clustering (k=3) — phân khúc thị trường
-│   ├── model3_decision_tree.R               # Decision Tree — phân loại tầng giá (4 tầng)
-│   ├── output_models.RData                  # Đối tượng model đã huấn luyện & artifacts
-│   └── run_all.R                            # Điều phối: chạy toàn bộ ML pipeline
+├── docs/                                    # Quy chuẩn & tài liệu thiết kế pipeline
+│   ├── clean_rule.md                        # Quy tắc làm sạch dữ liệu
+│   ├── files_explain.md                     # Giải thích cấu trúc file & thư mục
+│   ├── process_rule.md                      # Quy chuẩn viết code & cấu trúc pipeline
+│   ├── realtime_rule.md                     # Quy tắc scrape gia tăng / realtime
+│   └── scrap_rule.md                        # Định nghĩa trường dữ liệu & schema 18 cột
 │
-├── web_scraping/
-│   ├── data/
-│   │   ├── clean/                           # File CSV đã làm sạch theo từng nguồn
-│   │   ├── init_db/                         # File SQLite theo từng nguồn
-│   │   ├── quality_report/                  # Báo cáo kiểm định chất lượng dữ liệu
-│   │   ├── raw/                             # File CSV thô chưa xử lý
-│   │   ├── realtime/                        # File đầu ra của scrape gia tăng
-│   │   ├── master_data.csv                  # Dataset master tổng hợp (flat file)
-│   │   └── master_data.db                   # SQLite master database
-│   │
-│   ├── rule/
-│   │   ├── clean_rule.md                    # Tài liệu quy tắc làm sạch dữ liệu
-│   │   ├── files_explain.md                 # Tài liệu cấu trúc file & thư mục
-│   │   ├── process_rule.md                  # Quy tắc quy trình pipeline
-│   │   ├── realtime_rule.md                 # Quy tắc scrape gia tăng / realtime
-│   │   └── scrap_rule.md                    # Định nghĩa trường dữ liệu & schema 18 cột
-│   │
-│   ├── script/
+├── models/                                  # Mô hình đã huấn luyện
+│   └── output_models.RData                  # Đối tượng model & artifacts đánh giá
+│
+├── outputs/                                 # Toàn bộ biểu đồ & báo cáo đầu ra
+│   ├── figures/
+│   │   ├── market/                          # Biểu đồ phân tích thị trường (PNG, RDS)
+│   │   └── ml/                              # Biểu đồ đánh giá mô hình ML (PNG)
+│   ├── statistics/                          # Bảng CSV & báo cáo xác suất thống kê
+│   └── quality_report/                      # Báo cáo kiểm định chất lượng master data
+│
+├── src/                                     # Toàn bộ mã nguồn R thuần
+│   ├── scraping/                            # Thu thập, làm sạch & hợp nhất dữ liệu
 │   │   ├── clean/
-│   │   │   ├── clean_banxehoicu.R           # Làm sạch riêng cho banxehoicu.vn
-│   │   │   ├── clean_bonbanh.R              # Làm sạch riêng cho bonbanh.com
-│   │   │   └── clean_chotot.R               # Làm sạch riêng cho chotot.com
-│   │   │
+│   │   │   ├── clean_banxehoicu.R           # Làm sạch dữ liệu banxehoicu.vn
+│   │   │   ├── clean_bonbanh.R              # Làm sạch dữ liệu bonbanh.com
+│   │   │   └── clean_chotot.R               # Làm sạch dữ liệu chotot.com
 │   │   ├── realtime/
-│   │   │   ├── realtime_banxehoicu.R        # Scraper gia tăng cho banxehoicu.vn
-│   │   │   ├── realtime_bonbanh.R           # Scraper gia tăng cho bonbanh.com (delta-fetch)
-│   │   │   └── realtime_chotot.R            # Scraper gia tăng cho chotot.com (delta-fetch)
-│   │   │
+│   │   │   ├── realtime_banxehoicu.R        # Scraper gia tăng banxehoicu.vn
+│   │   │   ├── realtime_bonbanh.R           # Scraper gia tăng bonbanh.com (delta-fetch)
+│   │   │   └── realtime_chotot.R            # Scraper gia tăng chotot.com (delta-fetch)
 │   │   ├── scrap/
-│   │   │   ├── scrap_banxehoicu.R           # Scraper đầy đủ cho banxehoicu.vn (static HTML)
-│   │   │   ├── scrap_bonbanh.R              # Scraper đầy đủ cho bonbanh.com (static HTML)
-│   │   │   └── scrap_chotot.R               # Scraper đầy đủ cho chotot.com (headless browser)
-│   │   │
+│   │   │   ├── scrap_banxehoicu.R           # Scraper đầy đủ banxehoicu.vn (static HTML)
+│   │   │   ├── scrap_bonbanh.R              # Scraper đầy đủ bonbanh.com (static HTML)
+│   │   │   └── scrap_chotot.R               # Scraper đầy đủ chotot.com (headless Chrome)
 │   │   ├── init_database.R                  # Khởi tạo schema SQLite theo từng nguồn
 │   │   ├── merge_data.R                     # Gộp các DB nguồn vào master_data.db
-│   │   ├── utils.R                          # Tiện ích làm sạch dùng chung (standardize_car_data, align_schema, ...)
-│   │   └── validate_master_data.R           # Kiểm định tính toàn vẹn schema & dedup sau merge
+│   │   ├── validate_master_data.R           # Kiểm định schema & dedup sau merge
+│   │   ├── utils.R                          # Tiện ích dùng chung (standardize_car_data, align_schema...)
+│   │   ├── run_pipeline.R                   # Pipeline batch đầy đủ: scrape → clean → merge → validate
+│   │   └── run_realtime.R                   # Pipeline gia tăng realtime: scrape → clean → insert DB
 │   │
-│   ├── log.txt                              # Log chạy scraping
-│   ├── run_pipeline.R                       # Pipeline batch đầy đủ: scrape → clean → validate → merge
-│   └── run_realtime.R                       # Pipeline gia tăng realtime: scrape → clean → insert DB
+│   ├── analytics/                           # Thống kê mô tả & trực quan hóa
+│   │   ├── clean_for_statistics.R           # Chuẩn bị dữ liệu cho phân tích thống kê
+│   │   ├── probability_statistics.R         # Xác suất & thống kê mô tả (Base R thuần)
+│   │   └── visualization.R                  # Tạo biểu đồ thị trường (ggplot2 + plotly)
+│   │
+│   └── modeling/                            # Feature engineering & huấn luyện ML
+│       ├── prepare_features.R               # Feature engineering & lọc ngoại lệ (dùng chung)
+│       ├── model1_regression.R              # Linear Regression — dự đoán log(price)
+│       ├── model2_clustering.R              # K-Means Clustering (k=3) — phân khúc thị trường
+│       ├── model3_decision_tree.R           # Decision Tree — phân loại tầng giá (4 tầng)
+│       └── run_all.R                        # Điều phối: chạy toàn bộ ML pipeline
 │
 ├── app.R                                    # Shiny Dashboard — HCMUTE AutoInsight (UI + Server)
+├── install_packages.R                       # Script cài đặt toàn bộ các package R cần thiết
+├── LICENSE                                  # Giấy phép sử dụng (MIT)
+├── .gitignore                               # Cấu hình bỏ qua file tạm, log, RStudio cache
 └── README.md
 ```
 
@@ -145,11 +152,11 @@ vn-used-car-analysis/
 | Ngôn ngữ | R (>= 4.1.0) |
 | Cào dữ liệu (tĩnh) | `rvest`, `httr` |
 | Cào dữ liệu (động) | `chromote` (headless Chrome) |
-| Xử lý dữ liệu | `dplyr`, `tidyr`, `stringr`, `lubridate` |
+| Xử lý dữ liệu | `dplyr`, `tidyr`, `stringr`, `lubridate`, `readr` |
 | Cơ sở dữ liệu | SQLite qua `RSQLite`, `DBI` |
 | Thống kê | Base R (`split`, `lapply`, `t.test`, `chisq.test`, `cor.test`) |
-| Machine Learning | Base R `lm()`, `kmeans()`, `rpart` / `rpart.plot` |
-| Trực quan hóa | `ggplot2`, `plotly` |
+| Machine Learning | Base R `lm()`, `kmeans()`, `rpart` / `rpart.plot`, `cluster` |
+| Trực quan hóa | `ggplot2`, `plotly`, `gridExtra` |
 | Dashboard | `shiny`, `DT`, `scales`, `grid` |
 
 ---
@@ -161,20 +168,20 @@ vn-used-car-analysis/
 - R (>= 4.1.0)
 - RStudio (khuyến nghị)
 - Google Chrome (bắt buộc cho scraping Chợ Tốt qua `chromote`)
-- Các package R:
+- Các package R (có thể cài nhanh bằng `Rscript install_packages.R`):
 
 ```r
 install.packages(c(
   # Dashboard
   "shiny", "DT", "scales",
   # Xử lý dữ liệu
-  "dplyr", "tidyr", "stringr", "lubridate",
+  "dplyr", "tidyr", "stringr", "lubridate", "readr",
   # Web scraping
   "rvest", "httr", "chromote",
   # Cơ sở dữ liệu
   "RSQLite", "DBI",
   # Trực quan hóa
-  "ggplot2", "plotly",
+  "ggplot2", "plotly", "gridExtra",
   # Machine Learning
   "rpart", "rpart.plot", "cluster"
 ))
@@ -183,55 +190,50 @@ install.packages(c(
 ### Cài đặt
 
 ```bash
-git clone https://github.com/solvarhuynh/vn-used-car-analysis.git
-cd vn-used-car-analysis
+git clone https://github.com/solvarhuynh/vn-used-car-pricing.git
+cd vn-used-car-pricing
+Rscript install_packages.R
 ```
 
 ### Chạy pipeline
 
 **1. Scrape đầy đủ lần đầu:**
 ```r
-source("web_scraping/run_pipeline.R")
+source("src/scraping/run_pipeline.R")
 ```
-Chạy toàn bộ scrape → clean → validate → merge qua cả ba nguồn, ghi ra `master_data.csv` và `master_data.db`.
+Chạy toàn bộ scrape → clean → init DB → merge → validate qua cả ba nguồn, ghi ra `data/master_data.csv` và `data/master_data.db`.
 
 **2. Cập nhật gia tăng (dùng hàng ngày):**
 ```r
-source("web_scraping/run_realtime.R")
+source("src/scraping/run_realtime.R")
 ```
-Dùng giải thuật delta-fetch / stop-on-first-duplicate để chỉ thu thập tin mới kể từ lần chạy cuối, sau đó insert vào `master_data.db` mà không cần quét lại toàn bộ.
+Dùng giải thuật delta-fetch / stop-on-first-duplicate để chỉ thu thập tin mới kể từ lần chạy cuối, sau đó insert vào `data/master_data.db` mà không cần quét lại toàn bộ.
 
 **3. Huấn luyện các mô hình ML:**
 ```r
-source("machine_learning/run_all.R")
+source("src/modeling/run_all.R")
 ```
-Chạy `prepare_features.R` rồi huấn luyện cả ba mô hình. Lưu đối tượng model và artifacts đánh giá vào `output_models.RData`, hình ảnh vào `images/`.
+Chạy `prepare_features.R` rồi huấn luyện cả ba mô hình. Lưu đối tượng model và artifacts đánh giá vào `models/output_models.RData`, hình ảnh vào `outputs/figures/ml/`.
 
 **4. Làm sạch dữ liệu cho phân tích thống kê:**
 ```r
-source("insights/descriptive_analytics/Cleaning_Data_For_statistics.R")
+source("src/analytics/clean_for_statistics.R")
 ```
-Tiền xử lý và chuẩn hóa dữ liệu từ `master_data.csv` để chuẩn bị cho module thống kê xác suất. Đầu ra được dùng làm đầu vào cho bước tiếp theo.
+Tiền xử lý và chuẩn hóa dữ liệu từ `data/master_data.csv` để chuẩn bị cho module thống kê xác suất. Đầu ra được dùng làm đầu vào cho bước tiếp theo.
 
 **5. Chạy phân tích xác suất & thống kê mô tả:**
 ```r
-source("insights/descriptive_analytics/Probability_statistics.R")
+source("src/analytics/probability_statistics.R")
 ```
-Tính toán toàn bộ xác suất cơ bản, xác suất có điều kiện, kiểm định Bayes và kiểm định giả thuyết thống kê (Base R thuần). Kết quả được xuất ra `insights/descriptive_analytics/output_probability_statistics/` dưới dạng các file CSV.
+Tính toán toàn bộ xác suất cơ bản, xác suất có điều kiện, kiểm định Bayes và kiểm định giả thuyết thống kê (Base R thuần). Kết quả được xuất ra `outputs/statistics/` dưới dạng các file CSV.
 
 **6. Tạo biểu đồ trực quan hóa:**
 ```r
-source("insights/visualization/Visualization.R")
+source("src/analytics/visualization.R")
 ```
-Sinh toàn bộ biểu đồ phân tích thị trường (ggplot2 + plotly): phân bố nhiên liệu, kiểu thân xe, top hãng, xu hướng giá theo năm sản xuất, ảnh hưởng của hộp số, ... Kết quả lưu vào `insights/visualization/plots/`.
+Sinh toàn bộ biểu đồ phân tích thị trường (ggplot2 + plotly): phân bố nhiên liệu, kiểu thân xe, top hãng, xu hướng giá theo năm sản xuất, ảnh hưởng của hộp số, ... Kết quả lưu vào `outputs/figures/market/`.
 
-**7. Huấn luyện các mô hình ML:**
-```r
-source("machine_learning/run_all.R")
-```
-Chạy `prepare_features.R` rồi huấn luyện cả ba mô hình. Lưu đối tượng model và artifacts đánh giá vào `output_models.RData`, hình ảnh vào `images/`.
-
-**8. Khởi chạy Shiny Dashboard:**
+**7. Khởi chạy Shiny Dashboard:**
 ```r
 shiny::runApp("app.R")
 ```
@@ -258,7 +260,7 @@ Dữ liệu được thu thập từ ba sàn ô tô cũ trực tuyến tại Vi�
 
 ### Phân tích Xác suất & Thống kê mô tả
 
-Module `insights/descriptive_analytics/` thực hiện toàn bộ phân tích định lượng bằng **Base R thuần** (không dùng tidyverse), bao gồm:
+Module `src/analytics/` (`clean_for_statistics.R`, `probability_statistics.R`) thực hiện toàn bộ phân tích định lượng bằng **Base R thuần** (không dùng tidyverse), bao gồm:
 
 - **Thống kê mô tả tổng quan:** Các chỉ số trung tâm (mean, median, mode) và phân tán (variance, std) cho giá bán, số km, tuổi xe
 - **Xác suất cơ bản:** Phân phối nhóm thuộc tính (hộp số, nhiên liệu, nhóm tuổi xe)
@@ -266,11 +268,11 @@ Module `insights/descriptive_analytics/` thực hiện toàn bộ phân tích đ
 - **Định lý Bayes:** Ứng dụng tính xác suất xe đời mới là số tự động dựa trên bằng chứng hành vi tìm kiếm
 - **Kiểm định giả thuyết thống kê:** T-test, Chi-square test, Correlation test để xác nhận các insight định lượng
 
-Kết quả xuất ra `insights/descriptive_analytics/output_probability_statistics/` dưới dạng các file CSV.
+Kết quả xuất ra `outputs/statistics/` dưới dạng các file CSV.
 
 ### Trực quan hóa Dữ liệu
 
-Module `insights/visualization/Visualization.R` sinh các nhóm biểu đồ phân tích thị trường bằng `ggplot2` + `plotly`, được tổ chức theo 3 câu hỏi nghiên cứu:
+Module `src/analytics/visualization.R` sinh các nhóm biểu đồ phân tích thị trường bằng `ggplot2` + `plotly`, được tổ chức theo 3 câu hỏi nghiên cứu:
 
 | Nhóm | Câu hỏi | Biểu đồ tiêu biểu |
 |---|---|---|
@@ -279,17 +281,17 @@ Module `insights/visualization/Visualization.R` sinh các nhóm biểu đồ ph�
 | **WHEN** | Xe cũ mất giá theo thời gian thế nào? | Đường cong khấu hao theo năm sản xuất |
 | **WHY** | Yếu tố nào quyết định giá bán? | Scatter plot: ảnh hưởng hộp số, nhiên liệu lên giá |
 
-Hỗ trợ chuyển đổi biểu đồ tĩnh (PNG) sang biểu đồ động tương tác (plotly HTML). Đầu ra lưu vào `insights/visualization/plots/`.
+Hỗ trợ chuyển đổi biểu đồ tĩnh (PNG) sang biểu đồ động tương tác (plotly RDS). Đầu ra lưu vào `outputs/figures/market/`.
 
 ---
 
 ## Mô hình Machine Learning
 
-Cả ba mô hình được huấn luyện qua `machine_learning/run_all.R`, nguồn `prepare_features.R` trước để dùng chung feature engineering.
+Cả ba mô hình được huấn luyện qua `src/modeling/run_all.R`, nguồn `prepare_features.R` trước để dùng chung feature engineering.
 
 ### Model 1 — Dự đoán Giá xe (Linear Regression)
 
-- **File:** `machine_learning/model1_regression.R`
+- **File:** `src/modeling/model1_regression.R`
 - **Biến mục tiêu:** `log_price_cap` — log(price) đã winsorize ở percentile 1%–99% để giảm ảnh hưởng của xe cao cấp
 - **Phạm vi huấn luyện:** Xe có giá ≤ 5 tỷ VND (`is_train_sample = TRUE`)
 - **Đặc trưng chính:** `car_age`, `mileage_k`, `engine_non_ev`, `fuel`, `is_auto`, `is_imported`, `seat_count`, `brand_grp` (top-20 hãng + "Other")
@@ -298,7 +300,7 @@ Cả ba mô hình được huấn luyện qua `machine_learning/run_all.R`, ngu�
 
 ### Model 2 — Phân khúc Thị trường (K-Means Clustering)
 
-- **File:** `machine_learning/model2_clustering.R`
+- **File:** `src/modeling/model2_clustering.R`
 - **Đặc trưng:** `price_billion` (winsorize 99th pctile), `car_age`, `mileage_k`, `engine_size` — tất cả chuẩn hóa Z-score
 - **K tối ưu:** 3 (xác nhận bằng Elbow method — WSS giảm mạnh nhất tại k=3 — + Silhouette ≈ 0.38)
 - **Các cụm được xác định:**
@@ -308,7 +310,7 @@ Cả ba mô hình được huấn luyện qua `machine_learning/run_all.R`, ngu�
 
 ### Model 3 — Phân loại Phân khúc Giá (Decision Tree)
 
-- **File:** `machine_learning/model3_decision_tree.R`
+- **File:** `src/modeling/model3_decision_tree.R`
 - **Nhiệm vụ:** Phân loại tin đăng vào 4 tầng giá: Phổ thông / Tầm trung / Khá / Cao cấp
 - **Thuật toán:** `rpart` với cắt tỉa sau huấn luyện (CP chọn theo cross-validation error tối thiểu)
 - **Đặc trưng chính:** `engine_size`, `car_age`, `seat_count`, `mileage_k`, `is_auto`, `is_imported`
@@ -326,7 +328,7 @@ Dashboard `app.R` (**HCMUTE AutoInsight**) gồm 8 tab:
 |---|---|
 | **Tổng quan** | KPI thị trường, xu hướng giá theo năm, cơ cấu nhiên liệu, top hãng |
 | **Phân tích thị trường** | Bộ lọc tương tác: scatter, boxplot, biểu đồ donut với Plotly |
-| **Trực quan hóa** | Biểu đồ tĩnh từ module `insights/visualization/` |
+| **Trực quan hóa** | Biểu đồ tĩnh từ module `src/analytics/visualization.R` |
 | **So sánh xe** | So sánh song song 3 xe kèm biểu đồ radar chấm điểm |
 | **Dự toán giá** | Ước tính giá bằng Linear Regression + xác định cụm K-Means |
 | **Mô hình ML** | R², RMSE, accuracy, feature importance, confusion matrix, cluster profiles, bộ sưu tập ảnh model |
@@ -339,7 +341,7 @@ Dashboard `app.R` (**HCMUTE AutoInsight**) gồm 8 tab:
 
 ## Schema dữ liệu
 
-18 trường lưu trong `master_data.db` và `master_data.csv`, định nghĩa trong `web_scraping/rule/scrap_rule.md` và được thực thi bởi `align_schema()` trong `utils.R`:
+18 trường lưu trong `data/master_data.db` và `data/master_data.csv`, định nghĩa trong `docs/scrap_rule.md` và được thực thi bởi `align_schema()` trong `src/scraping/utils.R`:
 
 | Cột | Kiểu | Mô tả |
 |---|---|---|
@@ -390,4 +392,4 @@ Dashboard `app.R` (**HCMUTE AutoInsight**) gồm 8 tab:
 
 ## License
 
-Dự án được phát triển cho mục đích học thuật trong khuôn khổ đồ án môn học Lập trình R cho Phân tích tại **Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh (HCMUTE)**, Khoa Công nghệ Thông tin, Học kỳ 2 năm học 2025–2026. Vui lòng tôn trọng điều khoản sử dụng của các trang web được craw khi dùng hoặc mở rộng các script cào dữ liệu.
+Dự án được phát hành theo giấy phép [MIT License](LICENSE), phục vụ mục đích học thuật trong khuôn khổ đồ án môn học Lập trình R cho Phân tích tại **Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh (HCMUTE)**, Khoa Công nghệ Thông tin, Học kỳ 2 năm học 2025–2026. Vui lòng tôn trọng điều khoản sử dụng của các trang web nguồn khi dùng hoặc mở rộng các script cào dữ liệu.
