@@ -29,7 +29,7 @@ An end-to-end data pipeline for scraping, cleaning, analyzing, and predicting us
 
 ---
 
-## 📋 Mục lục
+## Mục lục
 
 - [Tổng quan](#tổng-quan)
 - [Tính năng](#tính-năng)
